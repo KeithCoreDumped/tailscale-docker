@@ -1,0 +1,25 @@
+services:
+  tailscale-node:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: tailscale-node-with-socat:local
+    container_name: tailscale-node
+    restart: unless-stopped
+    # 必须赋予底层网络管理权限，否则无法进行 NAT 转发
+    cap_add:
+      - NET_ADMIN
+      - NET_RAW
+    # 必须允许容器访问宿主机的虚拟网卡设备
+    devices:
+      - /dev/net/tun:/dev/net/tun
+    environment:
+      - TS_AUTHKEY=${TS_AUTHKEY}
+      - TS_USERSPACE=false
+      - TS_EXTRA_ARGS=--advertise-routes=10.0.0.0/8
+      - TS_STATE_DIR=/var/lib/tailscale
+    volumes:
+      # 持久化存储状态，避免重启后变成新设备
+      - ./data:/var/lib/tailscale
+    ports:
+      - "127.0.0.1:12306:12306"
